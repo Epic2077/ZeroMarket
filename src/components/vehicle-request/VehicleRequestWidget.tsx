@@ -1,26 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { Car, ChevronLeft, Megaphone } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Car, Search } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
 import { SearchSelect } from "@/components/shared/SearchSelect";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  fetchCampaigns,
-  fetchManufacturers,
-  fetchVehicleModels,
-} from "@/lib/supabase/campaigns";
-import {
-  campaignStatusClass,
-  campaignStatusLabels,
-  campaignTypeLabels,
-  formatCampaignDate,
-} from "@/context/campaignLabels";
-import type {
-  CampaignListItem,
-  Manufacturer,
-  VehicleModel,
-} from "@/types/campaigns";
+import { useTaxonomyOptions } from "@/hooks/useTaxonomyOptions";
+import { VehicleRequestModal } from "./VehicleRequestModal";
+import { fetchModelsByBrand } from "@/lib/supabase/taxonomy";
 
 interface VehicleRequestWidgetProps {
   className?: string;
@@ -30,98 +16,55 @@ interface VehicleRequestWidgetProps {
   idPrefix?: string;
 }
 
-const VISIBLE_LIMIT = 4;
-
-function CampaignRow({ campaign }: { campaign: CampaignListItem }) {
-  return (
-    <Link
-      href={`/car-registration/${campaign.slug}`}
-      className="flex items-center justify-between gap-2 rounded-lg border border-border p-2.5 transition-colors hover:bg-muted"
-    >
-      <div className="min-w-0">
-        <div className="truncate text-xs font-700 text-foreground">
-          {campaign.title}
-        </div>
-        <div className="mt-0.5 flex items-center gap-2 text-2xs text-muted-foreground">
-          <span
-            className={`${campaignStatusClass[campaign.status]} rounded px-1.5 py-0.5 font-600`}
-          >
-            {campaignStatusLabels[campaign.status]}
-          </span>
-          <span className="truncate">
-            {campaignTypeLabels[campaign.campaign_type]} · مهلت:{" "}
-            {formatCampaignDate(campaign.registration_ends_at)}
-          </span>
-        </div>
-      </div>
-      <ChevronLeft size={15} className="shrink-0 text-primary" />
-    </Link>
-  );
-}
-
 export function VehicleRequestWidget({
   className,
   preselectedBrand,
   preselectedModel,
   idPrefix = "",
 }: VehicleRequestWidgetProps) {
-  const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
-  const [manufacturersLoading, setManufacturersLoading] = useState(true);
-  const [models, setModels] = useState<VehicleModel[]>([]);
-  const [modelsLoading, setModelsLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { values: taxonomyValues, loading: taxonomyLoading } =
+    useTaxonomyOptions();
   const [brandValue, setBrandValue] = useState(preselectedBrand ?? "");
   const [modelValue, setModelValue] = useState(preselectedModel ?? "");
-  const [campaigns, setCampaigns] = useState<CampaignListItem[]>([]);
-  const [campaignsLoading, setCampaignsLoading] = useState(true);
+  const [modelValues, setModelValues] = useState<string[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
 
-  const brandOptions = useMemo(
-    () => manufacturers.map((m) => m.name),
-    [manufacturers],
-  );
-  const modelOptions = useMemo(() => models.map((m) => m.name), [models]);
+  const brandOptions = taxonomyValues("BRAND");
 
-  const brandId = useMemo(
-    () => manufacturers.find((m) => m.name === brandValue)?.id,
-    [manufacturers, brandValue],
-  );
-  const modelId = useMemo(
-    () => models.find((m) => m.name === modelValue)?.id,
-    [models, modelValue],
-  );
+  const handleBrandChange = (value: string) => {
+    setBrandValue(value);
+    setModelValue("");
+  };
 
-  // Load manufacturers that publish campaigns.
+  const handleModelChange = (value: string) => {
+    setModelValue(value);
+  };
+
+  const handleOpenModal = () => {
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+  };
+
+  // Fetch models when brand changes (for display in widget)
   useEffect(() => {
     let cancelled = false;
-    setManufacturersLoading(true);
-    fetchManufacturers()
-      .then((rows) => {
-        if (!cancelled) setManufacturers(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setManufacturers([]);
-      })
-      .finally(() => {
-        if (!cancelled) setManufacturersLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Load models for the selected manufacturer.
-  useEffect(() => {
-    let cancelled = false;
-    if (!brandId) {
-      setModels([]);
+    if (!brandValue) {
+      setModelValues([]);
       return;
     }
     setModelsLoading(true);
-    fetchVehicleModels(brandId)
+    fetchModelsByBrand(brandValue)
       .then((rows) => {
-        if (!cancelled) setModels(rows);
+        if (cancelled) return;
+        setModelValues(rows.map((r) => r.value));
       })
       .catch(() => {
-        if (!cancelled) setModels([]);
+        if (cancelled) return;
+        setModelValues([]);
       })
       .finally(() => {
         if (!cancelled) setModelsLoading(false);
@@ -129,120 +72,77 @@ export function VehicleRequestWidget({
     return () => {
       cancelled = true;
     };
-  }, [brandId]);
-
-  // Load matching active/upcoming campaigns. With no selection, show the
-  // soonest-deadline campaigns as a browsable starting point.
-  useEffect(() => {
-    let cancelled = false;
-    setCampaignsLoading(true);
-    fetchCampaigns({
-      status: ["ACTIVE", "UPCOMING"],
-      manufacturerId: brandId,
-      vehicleModelId: modelId,
-      sort: "deadline",
-      pageSize: VISIBLE_LIMIT,
-    })
-      .then((res) => {
-        if (!cancelled) setCampaigns(res.items);
-      })
-      .catch(() => {
-        if (!cancelled) setCampaigns([]);
-      })
-      .finally(() => {
-        if (!cancelled) setCampaignsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [brandId, modelId]);
-
-  const handleBrandChange = (value: string) => {
-    setBrandValue(value);
-    setModelValue("");
-  };
-
-  const hasFilter = Boolean(brandValue || modelValue);
+  }, [brandValue]);
 
   return (
-    <div className={`vazir-matn ${className ?? ""}`} dir="rtl">
+    <div className={`vazir-matn ${className ?? ""}`}>
+      <VehicleRequestModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        preselectedBrand={brandValue || preselectedBrand}
+        preselectedModel={modelValue || preselectedModel}
+      />
+
       <div className="card-elevated p-4 md:p-6">
-        <div className="mb-4 flex items-center gap-2 text-primary">
+        <div className="flex items-center gap-2 text-primary mb-4">
           <Car size={20} />
           <h3 className="text-lg font-800 text-foreground">
-            طرح‌های ثبت‌نام خودرو
+            ثبت نام خودرو مورد نظر
           </h3>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          خودروساز و مدل مورد نظر خود را انتخاب کنید تا طرح‌های فعال و پیش‌روی
-          آن نمایش داده شود.
+        <p className="text-sm text-muted-foreground mb-4">
+          برند و مدل مورد نظر خود را انتخاب کنید تا درخواست ثبت نام شما ثبت شود
         </p>
 
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <SearchSelect
             id={`${idPrefix}widget-brand`}
-            label="خودروساز"
+            label="برند"
             value={brandValue}
             options={brandOptions}
-            placeholder="انتخاب خودروساز"
+            placeholder="انتخاب برند"
             onChange={handleBrandChange}
-            loading={manufacturersLoading}
-            emptyText="خودروسازی یافت نشد"
-            disabled={manufacturersLoading}
+            loading={taxonomyLoading}
+            emptyText="برندی یافت نشد"
+            disabled={taxonomyLoading}
           />
 
           <SearchSelect
             id={`${idPrefix}widget-model`}
             label="مدل"
             value={modelValue}
-            options={modelOptions}
+            options={modelValues}
             placeholder={
               modelsLoading
                 ? "در حال بارگذاری…"
                 : !brandValue
-                  ? "ابتدا خودروساز را انتخاب کنید"
-                  : modelOptions.length === 0
+                  ? "ابتدا برند را انتخاب کنید"
+                  : modelValues.length === 0
                     ? "مدلی یافت نشد"
                     : "انتخاب مدل"
             }
             emptyText="مدلی یافت نشد"
             loading={modelsLoading}
             disabled={!brandValue || modelsLoading}
-            onChange={setModelValue}
+            onChange={handleModelChange}
           />
         </div>
 
-        {/* Matching campaigns */}
-        <div className="space-y-2">
-          {campaignsLoading ? (
-            <>
-              <Skeleton className="h-12 w-full rounded-lg" />
-              <Skeleton className="h-12 w-full rounded-lg" />
-            </>
-          ) : campaigns.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-6 text-center">
-              <Megaphone size={20} className="text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">
-                {hasFilter
-                  ? "طرحی برای این انتخاب یافت نشد."
-                  : "در حال حاضر طرح فعالی ثبت نشده است."}
-              </p>
-            </div>
-          ) : (
-            campaigns.map((c) => <CampaignRow key={c.id} campaign={c} />)
-          )}
-        </div>
-
-        <Link
-          href="/car-registration"
-          className="btn-primary mt-4 flex w-full items-center justify-center gap-2 rounded-lg py-2 text-sm"
+        <Button
+          onClick={handleOpenModal}
+          disabled={!brandValue || !modelValue || taxonomyLoading}
+          className="w-full justify-center gap-2"
+          size="lg"
         >
-          مشاهده همه طرح‌ها
-          <ChevronLeft size={16} />
-        </Link>
+          <Search size={18} />
+          <span>
+            درخواست خرید{" "}
+            {brandValue && modelValue && ` ${brandValue} ${modelValue}`}
+          </span>
+        </Button>
 
-        <p className="mt-3 text-center text-xs text-muted-foreground">
-          مرجع رسمی بخشنامه‌ها و طرح‌های فروش خودرو
+        <p className="text-xs text-muted-foreground text-center mt-3">
+          رزرو بدون هزینه &nbsp;|&nbsp; تیم ما با شما تماس می‌گیرد
         </p>
       </div>
     </div>

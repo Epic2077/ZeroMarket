@@ -83,16 +83,34 @@ export default function MobileDrawer({
             جست‌وجوی خودرو یا فروشنده
           </button>
 
-          {navLinks?.map((link) => (
-            <Link
-              key={`mobile-nav-${link?.label}`}
-              href={link?.href}
-              onClick={() => setMobileOpen(false)}
-              className="px-3 py-2.5 text-sm font-500 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors duration-150"
-            >
-              {link?.label}
-            </Link>
-          ))}
+          {navLinks?.map((entry) =>
+            "items" in entry ? (
+              <div key={`mobile-nav-${entry.label}`} className="pt-1">
+                <div className="px-3 pb-1 pt-1 text-2xs font-600 uppercase tracking-wide text-muted-foreground">
+                  {entry.label}
+                </div>
+                {entry.items.map((item) => (
+                  <Link
+                    key={`mobile-nav-${entry.label}-${item.href}`}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="block pr-6 px-3 py-2.5 text-sm font-500 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors duration-150"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <Link
+                key={`mobile-nav-${entry.label}`}
+                href={entry.href}
+                onClick={() => setMobileOpen(false)}
+                className="px-3 py-2.5 text-sm font-500 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors duration-150"
+              >
+                {entry.label}
+              </Link>
+            ),
+          )}
 
           {user && (
             <>

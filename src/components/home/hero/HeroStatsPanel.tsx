@@ -122,7 +122,7 @@ export default function HeroStatsPanel({ listings }: HeroStatsPanelProps) {
 */
 
 // Re-export VehicleRequestWidget as HeroStatsPanel replacement
-import { VehicleRequestWidget } from "@/components/vehicle-request/VehicleRequestWidget";
+import { VehicleRequestWidget } from "@/components/vehicle-request";
 
 export default function HeroStatsPanel() {
   return <VehicleRequestWidget className="max-w-95" />;

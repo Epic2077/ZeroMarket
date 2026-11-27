@@ -23,7 +23,8 @@ import VerifiedSellers from "@/components/home/verifiedSellers/VerifiedSellers";
 import HowItWorks from "@/components/home/howItWorks/HowItWorks";
 import HomeCTA from "@/components/home/cta/CTA";
 import Reveal from "@/components/shared/Reveal";
-import { VehicleRequestWidget } from "@/components/vehicle-request/VehicleRequestWidget";
+import CampaignLandingHero from "@/components/car-registration/CampaignLandingHero";
+import { CampaignWidget } from "@/components/car-registration/CampaignWidget";
 
 function createSupabaseClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -165,13 +166,21 @@ export default async function Home() {
           </Reveal>
         </Suspense>
 
-        {/* Vehicle request — mobile only, between latest listings and pricing insight */}
+        {/* Campaign browse — mobile only */}
         <Reveal>
           <section
-            className="md:hidden max-w-screen-2xl mx-auto px-4 py-30 vazir-matn"
+            className="md:hidden max-w-screen-2xl mx-auto px-4 py-16 vazir-matn"
             dir="rtl"
           >
-            <VehicleRequestWidget idPrefix="mobile-" />
+            <CampaignWidget idPrefix="mobile-" />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section className="py-16" dir="rtl">
+            <div className="max-w-screen-2xl mx-auto px-4 lg:px-8 xl:px-10">
+              <CampaignLandingHero />
+            </div>
           </section>
         </Reveal>
 

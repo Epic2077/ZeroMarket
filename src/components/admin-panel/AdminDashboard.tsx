@@ -23,6 +23,7 @@ import { useAdminUsers } from "@/hooks/useAdminUsers";
 import { getUnreadCount } from "@/lib/supabase/userNotifications";
 import Avatar from "../shared/Avatar";
 import CampaignsManager from "../management/campaigns/CampaignsManager";
+import VehicleRequestsTab from "../management/VehicleRequestsTab";
 
 const faNum = (n: number) => n.toLocaleString("fa-IR");
 
@@ -33,7 +34,8 @@ const tabs = [
   { id: "notifications", label: "اعلان‌ها" },
   { id: "tickets", label: "تیکت‌ها" },
   { id: "market", label: "تراکنش‌های بازار" },
-  { id: "vehicleRequests", label: "طرح‌های ثبت نام خودرو" },
+  { id: "vehicleRequests", label: "درخواست‌های خودرو" },
+  { id: "campaigns", label: "طرح‌های ثبت نام خودرو" },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -189,7 +191,8 @@ export default function AdminDashboard() {
       {active === "tickets" && <TicketsTab />}
       {active === "market" && <MarketRequestsFeed />}
       {active === "posts" && <ProductsCatalog />}
-      {active === "vehicleRequests" && <CampaignsManager />}
+      {active === "vehicleRequests" && <VehicleRequestsTab />}
+      {active === "campaigns" && <CampaignsManager />}
     </div>
   );
 }
