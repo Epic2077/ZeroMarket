@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { slugify } from "@/lib/utils";
 import type {
   CampaignStatus,
   CampaignType,
@@ -161,10 +162,13 @@ export async function saveCampaign(
 ): Promise<string> {
   const uid = await currentUserId();
 
+  const slug = slugify(input.slug);
+  if (!slug) throw new Error("شناسه آدرس (slug) نامعتبر است");
+
   const payload = {
     manufacturer_id: input.manufacturer_id,
     title: input.title.trim(),
-    slug: input.slug.trim(),
+    slug,
     announcement_number: input.announcement_number,
     description: input.description,
     campaign_type: input.campaign_type,

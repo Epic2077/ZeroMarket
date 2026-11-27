@@ -5,6 +5,7 @@ import { Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { slugify } from "@/lib/utils";
 import {
   campaignStatusLabels,
   campaignTypeLabels,
@@ -225,7 +226,8 @@ export default function CampaignFormModal({
   };
 
   const handleSave = async () => {
-    if (!form.title.trim() || !form.slug.trim()) {
+    const slug = slugify(form.slug);
+    if (!form.title.trim() || !slug) {
       toast.error("عنوان و شناسه (slug) الزامی است");
       return;
     }
@@ -234,7 +236,7 @@ export default function CampaignFormModal({
       const input: CampaignInput = {
         manufacturer_id: form.manufacturer_id || null,
         title: form.title,
-        slug: form.slug,
+        slug,
         announcement_number: form.announcement_number || null,
         description: form.description || null,
         campaign_type: form.campaign_type,
