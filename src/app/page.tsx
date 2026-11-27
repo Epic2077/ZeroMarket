@@ -177,7 +177,7 @@ export default async function Home() {
         </Reveal>
 
         <Reveal>
-          <section className="py-16" dir="rtl">
+          <section className="pb-8" dir="rtl">
             <div className="max-w-screen-2xl mx-auto px-4 lg:px-8 xl:px-10">
               <CampaignLandingHero />
             </div>
